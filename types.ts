@@ -164,6 +164,8 @@ export type BaseComment = {
   audioUrl?: string;
   likedByUser: boolean;
   createdAt: string;
+  updatedAt?: string;
+  isDeleted?: boolean;
   rootCommentId?: string;
 };
 

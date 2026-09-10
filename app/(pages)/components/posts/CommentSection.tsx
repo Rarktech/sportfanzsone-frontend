@@ -1,13 +1,20 @@
 "use client";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useContext } from "react";
 import dynamic from "next/dynamic";
 import { FC } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { FiMessageCircle, FiShare2, FiPlay, FiPause, FiChevronDown, FiChevronUp, FiX } from "react-icons/fi";
+import { FiMessageCircle, FiShare2, FiPlay, FiPause, FiChevronDown, FiChevronUp, FiX, FiMoreVertical, FiEdit, FiTrash2 } from "react-icons/fi";
 import UserAvatar from "@/app/components/ui/UserAvatar";
 import WaveSurfer from "wavesurfer.js";
 import moment from "moment";
+import { UserContext } from "@/app/context/UserContext";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/app/components/ui/dropdown-menu";
 
 const CreateComment = dynamic(
   () => import("@/app/components/ui/CreateComment"),
@@ -17,6 +24,13 @@ const Like = dynamic(() => import("@/app/components/ui/Like"), { ssr: false });
 const Share = dynamic(() => import("@/app/components/ui/Share"), {
   ssr: false,
 });
+const EditComment = dynamic(() => import("@/app/components/ui/EditComment"), {
+  ssr: false,
+});
+const DeleteComment = dynamic(
+  () => import("@/app/components/ui/DeleteComment"),
+  { ssr: false }
+);
 
 import { CommentType } from "@/types";
 import { getFrontendUrl } from "@/lib/utils";
@@ -35,6 +49,7 @@ const isIOSDevice = (): boolean => {
 };
 
 const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
+  const { user: currentUser } = useContext(UserContext);
   const [replyCount, setReplyCount] = useState<number>(
     comment?.replyCount || 0
   );
@@ -43,6 +58,43 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
     comment?.likedByUser || false
   );
   const [shareCount, setShareCount] = useState<number>(comment?.shares || 0);
+  const [commentContent, setCommentContent] = useState<string | undefined>(
+    comment?.content
+  );
+  const [isDeleted, setIsDeleted] = useState<boolean>(
+    comment?.isDeleted || false
+  );
+  const [updatedAt, setUpdatedAt] = useState<string | undefined>(
+    comment?.updatedAt
+  );
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  // Keyed by reply id so each reply's edit/delete state and content override
+  // stay independent, mirroring the existing replyAudioState pattern below.
+  const [replyOverrides, setReplyOverrides] = useState<
+    Record<string, { content?: string; isDeleted: boolean; updatedAt?: string }>
+  >({});
+  const [replyDialogState, setReplyDialogState] = useState<
+    Record<string, { isEditOpen: boolean; isDeleteOpen: boolean }>
+  >({});
+
+  const isOwner = currentUser?.id === comment?.user?.id;
+  const isAdmin = currentUser?.role === "admin";
+  const isEdited =
+    !isDeleted &&
+    !!updatedAt &&
+    moment(updatedAt).diff(moment(comment.createdAt), "seconds") > 1;
+
+  const getReplyDialogState = (replyId: string) =>
+    replyDialogState[replyId] || { isEditOpen: false, isDeleteOpen: false };
+  const setReplyDialog = (
+    replyId: string,
+    patch: Partial<{ isEditOpen: boolean; isDeleteOpen: boolean }>
+  ) =>
+    setReplyDialogState((prev) => ({
+      ...prev,
+      [replyId]: { ...getReplyDialogState(replyId), ...patch },
+    }));
   const [isPlaying, setIsPlaying] = useState(false);
   const [isAudioLoading, setIsAudioLoading] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
@@ -653,13 +705,62 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
             <span className="text-gray-500 text-xs">
               {moment(comment.createdAt).fromNow()}
                 </span>
+            {isEdited && (
+              <span className="text-gray-400 text-xs">(edited)</span>
+            )}
+            {!isDeleted && (isOwner || isAdmin) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    className="ml-auto p-1 hover:bg-gray-100 rounded-full transition-colors"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <FiMoreVertical className="h-4 w-4 text-gray-500" />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {isOwner && (
+                    <DropdownMenuItem
+                      className="flex items-center gap-2 cursor-pointer"
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        setIsEditOpen(true);
+                      }}
+                    >
+                      <FiEdit className="h-4 w-4" />
+                      Edit
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem
+                    variant="destructive"
+                    className="flex items-center gap-2 cursor-pointer"
+                    onSelect={(e) => {
+                      e.preventDefault();
+                      setIsDeleteOpen(true);
+                    }}
+                  >
+                    <FiTrash2 className="h-4 w-4" />
+                    Delete
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
           </div>
-          
-          {comment.content && (
-            <p className="text-gray-800 text-sm mb-2 break-words">{comment.content}</p>
+
+          {isDeleted ? (
+            <p className="text-gray-400 text-sm italic mb-2">[deleted]</p>
+          ) : (
+            commentContent && (
+              <p className="text-gray-800 text-sm mb-2 break-words">
+                {commentContent}
+              </p>
+            )
           )}
-          
-          {comment.imageUrl && (
+
+          {!isDeleted && comment.imageUrl && (
             <div className="mb-2">
               <Image
                 src={comment.imageUrl}
@@ -674,8 +775,8 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
               />
             </div>
           )}
-          
-          {comment.audioUrl && (
+
+          {!isDeleted && comment.audioUrl && (
             <div className="flex items-center gap-2 mb-2">
               {useFallback ? (
                 <>
@@ -744,35 +845,58 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
             </div>
           )}
           
-          <div className="flex items-center gap-4 text-xs text-gray-500">
-            <Like
+          {!isDeleted && (
+            <div className="flex items-center gap-4 text-xs text-gray-500">
+              <Like
+                commentId={comment.id}
+                initialLiked={comment.likedByUser}
+                initialLikeCount={comment.likes}
+                onSuccess={(liked, likeCount) => {
+                  setLikedByUser(liked);
+                  setLikes(likeCount);
+                }}
+              />
+              <CreateComment
+                replyTo={comment.user}
+                replyToContent={commentContent || ""}
+                parentCommentId={comment.id}
+                rootCommentId={comment.id}
+                onSuccess={() => setReplyCount((prev) => prev + 1)}
+              >
+                <span className="hover:text-gray-700 cursor-pointer">Reply</span>
+              </CreateComment>
+              <Share
+                commentId={comment.id}
+                postId={postId}
+                initialShareCount={comment.shares}
+                shareUrl={postId ? `${getFrontendUrl()}/post/${postId}` : undefined}
+                onSuccess={() => setShareCount((prev) => prev + 1)}
+              >
+                <span className="hover:text-gray-700 cursor-pointer">Share</span>
+              </Share>
+            </div>
+          )}
+
+          {isOwner && (
+            <EditComment
+              open={isEditOpen}
+              onOpenChange={setIsEditOpen}
               commentId={comment.id}
-              initialLiked={comment.likedByUser}
-              initialLikeCount={comment.likes}
-              onSuccess={(liked, likeCount) => {
-                setLikedByUser(liked);
-                setLikes(likeCount);
+              initialContent={commentContent || ""}
+              onSuccess={(newContent, newUpdatedAt) => {
+                setCommentContent(newContent);
+                setUpdatedAt(newUpdatedAt);
               }}
             />
-            <CreateComment
-              replyTo={comment.user}
-              replyToContent={comment.content || ""}
-              parentCommentId={comment.id}
-              rootCommentId={comment.id}
-              onSuccess={() => setReplyCount((prev) => prev + 1)}
-            >
-              <span className="hover:text-gray-700 cursor-pointer">Reply</span>
-            </CreateComment>
-            <Share
+          )}
+          {(isOwner || isAdmin) && (
+            <DeleteComment
+              open={isDeleteOpen}
+              onOpenChange={setIsDeleteOpen}
               commentId={comment.id}
-              postId={postId}
-              initialShareCount={comment.shares}
-              shareUrl={postId ? `${getFrontendUrl()}/post/${postId}` : undefined}
-              onSuccess={() => setShareCount((prev) => prev + 1)}
-            >
-              <span className="hover:text-gray-700 cursor-pointer">Share</span>
-            </Share>
-          </div>
+              onSuccess={() => setIsDeleted(true)}
+            />
+          )}
         </div>
       </div>
 
@@ -780,7 +904,19 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
       {comment.replies && comment.replies.length > 0 && (
         <div className="ml-11 mt-2">
           {/* Show replies */}
-          {visibleReplies.map((reply) => (
+          {visibleReplies.map((reply) => {
+            const replyOverride = replyOverrides[reply.id];
+            const replyContent = replyOverride?.content ?? reply.content;
+            const replyIsDeleted = replyOverride?.isDeleted ?? reply.isDeleted ?? false;
+            const replyUpdatedAt = replyOverride?.updatedAt ?? reply.updatedAt;
+            const replyIsOwner = currentUser?.id === reply.user?.id;
+            const replyIsEdited =
+              !replyIsDeleted &&
+              !!replyUpdatedAt &&
+              moment(replyUpdatedAt).diff(moment(reply.createdAt), "seconds") > 1;
+            const replyDialog = getReplyDialogState(reply.id);
+
+            return (
             <div key={reply.id} className="flex items-start gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors">
               <UserAvatar
                 user={reply.user}
@@ -803,18 +939,65 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
                   <span className="text-gray-500 text-xs">
                     {moment(reply.createdAt).fromNow()}
                   </span>
+                  {replyIsEdited && (
+                    <span className="text-gray-400 text-xs">(edited)</span>
+                  )}
+                  {!replyIsDeleted && (replyIsOwner || isAdmin) && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          className="ml-auto p-1 hover:bg-gray-100 rounded-full transition-colors"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <FiMoreVertical className="h-3.5 w-3.5 text-gray-500" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent
+                        align="end"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {replyIsOwner && (
+                          <DropdownMenuItem
+                            className="flex items-center gap-2 cursor-pointer"
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              setReplyDialog(reply.id, { isEditOpen: true });
+                            }}
+                          >
+                            <FiEdit className="h-4 w-4" />
+                            Edit
+                          </DropdownMenuItem>
+                        )}
+                        <DropdownMenuItem
+                          variant="destructive"
+                          className="flex items-center gap-2 cursor-pointer"
+                          onSelect={(e) => {
+                            e.preventDefault();
+                            setReplyDialog(reply.id, { isDeleteOpen: true });
+                          }}
+                        >
+                          <FiTrash2 className="h-4 w-4" />
+                          Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </div>
-                
-                {reply.content && (
-                  <p className="text-gray-800 text-xs mb-1 break-words">
-                    {reply.replyTo && (
-                      <span className="text-blue-600 font-medium">@{reply.replyTo.username} </span>
-                    )}
-                    {reply.content}
-                  </p>
+
+                {replyIsDeleted ? (
+                  <p className="text-gray-400 text-xs italic mb-1">[deleted]</p>
+                ) : (
+                  replyContent && (
+                    <p className="text-gray-800 text-xs mb-1 break-words">
+                      {reply.replyTo && (
+                        <span className="text-blue-600 font-medium">@{reply.replyTo.username} </span>
+                      )}
+                      {replyContent}
+                    </p>
+                  )
                 )}
-                
-                {reply.imageUrl && (
+
+                {!replyIsDeleted && reply.imageUrl && (
                   <div className="mb-1">
                     <Image
                       src={reply.imageUrl}
@@ -826,8 +1009,8 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
                     />
                   </div>
                 )}
-                
-                {reply.audioUrl && (() => {
+
+                {!replyIsDeleted && reply.audioUrl && (() => {
                   const existingState = replyAudioState[reply.id] as {
                     isPlaying: boolean;
                     isAudioLoading: boolean;
@@ -918,26 +1101,66 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
                   );
                 })()}
                 
-                <div className="flex items-center gap-3 text-xs text-gray-500">
-                  <Like
+                {!replyIsDeleted && (
+                  <div className="flex items-center gap-3 text-xs text-gray-500">
+                    <Like
+                      commentId={reply.id}
+                      initialLiked={reply.likedByUser}
+                      initialLikeCount={reply.likes}
+                      onSuccess={() => {}}
+                    />
+                    <CreateComment
+                      replyTo={reply.user}
+                      replyToContent={replyContent || ""}
+                      parentCommentId={reply.id}
+                      rootCommentId={comment.id}
+                      onSuccess={() => setReplyCount((prev) => prev + 1)}
+                    >
+                      <span className="hover:text-gray-700 cursor-pointer">Reply</span>
+                    </CreateComment>
+                  </div>
+                )}
+
+                {replyIsOwner && (
+                  <EditComment
+                    open={replyDialog.isEditOpen}
+                    onOpenChange={(open) =>
+                      setReplyDialog(reply.id, { isEditOpen: open })
+                    }
                     commentId={reply.id}
-                    initialLiked={reply.likedByUser}
-                    initialLikeCount={reply.likes}
-                    onSuccess={() => {}}
+                    initialContent={replyContent || ""}
+                    onSuccess={(newContent, newUpdatedAt) =>
+                      setReplyOverrides((prev) => ({
+                        ...prev,
+                        [reply.id]: {
+                          ...prev[reply.id],
+                          content: newContent,
+                          isDeleted: false,
+                          updatedAt: newUpdatedAt,
+                        },
+                      }))
+                    }
                   />
-                  <CreateComment
-                    replyTo={reply.user}
-                    replyToContent={reply.content || ""}
-                    parentCommentId={reply.id}
-                    rootCommentId={comment.id}
-                    onSuccess={() => setReplyCount((prev) => prev + 1)}
-                  >
-                    <span className="hover:text-gray-700 cursor-pointer">Reply</span>
-                  </CreateComment>
-                </div>
+                )}
+                {(replyIsOwner || isAdmin) && (
+                  <DeleteComment
+                    open={replyDialog.isDeleteOpen}
+                    onOpenChange={(open) =>
+                      setReplyDialog(reply.id, { isDeleteOpen: open })
+                    }
+                    commentId={reply.id}
+                    onSuccess={() =>
+                      setReplyOverrides((prev) => ({
+                        ...prev,
+                        [reply.id]: { ...prev[reply.id], isDeleted: true },
+                      }))
+                    }
+                  />
+                )}
               </div>
             </div>
-          ))}
+            );
+          })}
           
           {/* View more replies button */}
           {hiddenReplyCount > 0 && (

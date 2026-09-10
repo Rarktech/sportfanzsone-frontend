@@ -38,3 +38,13 @@ export const commentSchema = z
   });
 
 export type CommentSchema = z.infer<typeof commentSchema>;
+
+export const editCommentSchema = z.object({
+  content: z
+    .string()
+    .trim()
+    .min(1, "Comment cannot be empty")
+    .max(1000, "Comment text must be 1000 characters or less"),
+});
+
+export type EditCommentSchema = z.infer<typeof editCommentSchema>;
