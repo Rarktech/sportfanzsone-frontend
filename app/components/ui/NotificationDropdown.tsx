@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Bell, Settings, Eye, UserPlus, MessageCircle, Trophy, Heart, Reply } from "lucide-react";
+import { Bell, Settings, Eye, UserPlus, MessageCircle, Trophy, Heart, Reply, Flag, AlertTriangle } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -201,6 +201,10 @@ const NotificationDropdown = ({ className = "" }: NotificationDropdownProps) => 
       case "comment_like":
       case "post_like":
         return <Heart className="w-4 h-4 text-red-500" />;
+      case "content_report":
+        return <Flag className="w-4 h-4 text-orange-500" />;
+      case "admin_warning":
+        return <AlertTriangle className="w-4 h-4 text-yellow-500" />;
       default:
         return <Bell className="w-4 h-4 text-gray-500" />;
     }
@@ -222,6 +226,10 @@ const NotificationDropdown = ({ className = "" }: NotificationDropdownProps) => 
         return `/post/${notification.data?.postId}`;
       case "post_like":
         return `/post/${notification.data?.postId}`;
+      case "content_report":
+        return `/admin/reports`;
+      case "admin_warning":
+        return `/user/dashboard`;
       default:
         return "#";
     }

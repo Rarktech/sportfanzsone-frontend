@@ -20,6 +20,7 @@ import {
   Eye,
   Megaphone,
   FileText,
+  Flag,
 } from "lucide-react";
 
 import { NavMain } from "@/app/(admin)/components/SidebarNav";
@@ -123,6 +124,11 @@ export function AdminSidebar({ ...props }: SidebarProps) {
             icon: FileText,
           },
         ],
+      },
+      {
+        title: "Reports",
+        url: "/admin/reports",
+        icon: Flag,
       },
       {
         title: "Achievements",

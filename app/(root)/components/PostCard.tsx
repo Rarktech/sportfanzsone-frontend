@@ -1,10 +1,17 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useState, useContext } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { FiShare2, FiMessageCircle, FiEye } from "react-icons/fi";
+import { FiShare2, FiMessageCircle, FiEye, FiMoreVertical, FiFlag } from "react-icons/fi";
 import UserAvatar from "@/app/components/ui/UserAvatar";
+import { UserContext } from "@/app/context/UserContext";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/app/components/ui/dropdown-menu";
 
 const Like = dynamic(() => import("@/app/components/ui/Like"), { ssr: false });
 const CreateComment = dynamic(
@@ -14,11 +21,18 @@ const CreateComment = dynamic(
 const Share = dynamic(() => import("@/app/components/ui/Share"), {
   ssr: false,
 });
+const ReportContentModal = dynamic(
+  () => import("@/app/components/ui/ReportContentModal"),
+  { ssr: false }
+);
 
 import { PostCardProps } from "@/types";
 import { getFrontendUrl } from "@/lib/utils";
 
 const PostCard = (post: PostCardProps) => {
+  const { user: currentUser } = useContext(UserContext);
+  const canReport = !!currentUser && currentUser.id !== post.user?.id;
+  const [isReportOpen, setIsReportOpen] = useState(false);
   const [commentCount, setCommentCount] = useState<number>(
     post?.commentCount || 0
   );
@@ -65,6 +79,40 @@ const PostCard = (post: PostCardProps) => {
               ⭐ Trending
             </span>
           )}
+          {canReport && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className="ml-auto p-1 hover:bg-gray-100 rounded-full transition-colors"
+                  data-no-navigate
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                >
+                  <FiMoreVertical className="h-4 w-4 text-gray-500" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent
+                align="end"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+              >
+                <DropdownMenuItem
+                  className="flex items-center gap-2 cursor-pointer"
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    setIsReportOpen(true);
+                  }}
+                >
+                  <FiFlag className="h-4 w-4" />
+                  Report
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </div>
 
         <h5 className="font-bold text-sm line-clamp-2 md:line-clamp-1 break-words overflow-hidden">{post.title}</h5>
@@ -109,6 +157,15 @@ const PostCard = (post: PostCardProps) => {
           </div>
         </div>
       </div>
+
+      {canReport && (
+        <ReportContentModal
+          open={isReportOpen}
+          onOpenChange={setIsReportOpen}
+          targetType="post"
+          targetId={post.id}
+        />
+      )}
     </Link>
   );
 };

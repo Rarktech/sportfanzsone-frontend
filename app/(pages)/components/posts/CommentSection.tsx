@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { FC } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { FiMessageCircle, FiShare2, FiPlay, FiPause, FiChevronDown, FiChevronUp, FiX, FiMoreVertical, FiEdit, FiTrash2 } from "react-icons/fi";
+import { FiMessageCircle, FiShare2, FiPlay, FiPause, FiChevronDown, FiChevronUp, FiX, FiMoreVertical, FiEdit, FiTrash2, FiFlag } from "react-icons/fi";
 import UserAvatar from "@/app/components/ui/UserAvatar";
 import WaveSurfer from "wavesurfer.js";
 import moment from "moment";
@@ -31,14 +31,19 @@ const DeleteComment = dynamic(
   () => import("@/app/components/ui/DeleteComment"),
   { ssr: false }
 );
+const ReportContentModal = dynamic(
+  () => import("@/app/components/ui/ReportContentModal"),
+  { ssr: false }
+);
 
 import { CommentType } from "@/types";
-import { getFrontendUrl } from "@/lib/utils";
+import { getFrontendUrl, cn } from "@/lib/utils";
 
 interface Props {
   comment: CommentType;
   level?: number;
   postId?: string;
+  highlightCommentId?: string;
 }
 
 // iOS detection utility
@@ -48,7 +53,7 @@ const isIOSDevice = (): boolean => {
   return /iphone|ipad|ipod/.test(userAgent);
 };
 
-const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
+const Comment: FC<Props> = ({ comment, level = 0, postId, highlightCommentId }) => {
   const { user: currentUser } = useContext(UserContext);
   const [replyCount, setReplyCount] = useState<number>(
     comment?.replyCount || 0
@@ -69,13 +74,14 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
   );
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
   // Keyed by reply id so each reply's edit/delete state and content override
   // stay independent, mirroring the existing replyAudioState pattern below.
   const [replyOverrides, setReplyOverrides] = useState<
     Record<string, { content?: string; isDeleted: boolean; updatedAt?: string }>
   >({});
   const [replyDialogState, setReplyDialogState] = useState<
-    Record<string, { isEditOpen: boolean; isDeleteOpen: boolean }>
+    Record<string, { isEditOpen: boolean; isDeleteOpen: boolean; isReportOpen: boolean }>
   >({});
 
   const isOwner = currentUser?.id === comment?.user?.id;
@@ -86,10 +92,10 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
     moment(updatedAt).diff(moment(comment.createdAt), "seconds") > 1;
 
   const getReplyDialogState = (replyId: string) =>
-    replyDialogState[replyId] || { isEditOpen: false, isDeleteOpen: false };
+    replyDialogState[replyId] || { isEditOpen: false, isDeleteOpen: false, isReportOpen: false };
   const setReplyDialog = (
     replyId: string,
-    patch: Partial<{ isEditOpen: boolean; isDeleteOpen: boolean }>
+    patch: Partial<{ isEditOpen: boolean; isDeleteOpen: boolean; isReportOpen: boolean }>
   ) =>
     setReplyDialogState((prev) => ({
       ...prev,
@@ -106,6 +112,7 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
   const [playbackError, setPlaybackError] = useState<string | null>(null);
   const [showAllReplies, setShowAllReplies] = useState(false);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const waveformRef = useRef<HTMLDivElement | null>(null);
   const wavesurferRef = useRef<WaveSurfer | null>(null);
   const isInitializingRef = useRef(false);
@@ -125,10 +132,41 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
   const replyInitializingRefs = useRef<Record<string, boolean>>({});
 
   // Facebook-style: show only 3 replies initially
-  const visibleReplies = showAllReplies 
-    ? comment.replies || [] 
+  const visibleReplies = showAllReplies
+    ? comment.replies || []
     : (comment.replies || []).slice(0, 3);
   const hiddenReplyCount = (comment.replies?.length || 0) - 3;
+
+  // Deep-link support (e.g. from the admin moderation dashboard): scroll to and
+  // briefly highlight a specific comment/reply when its id is passed in via
+  // ?highlightComment= on the post page.
+  useEffect(() => {
+    if (!highlightCommentId) return;
+
+    const isTopLevelMatch = comment.id === highlightCommentId;
+    const matchingReply = (comment.replies || []).find((r) => r.id === highlightCommentId);
+    if (!isTopLevelMatch && !matchingReply) return;
+
+    if (matchingReply) {
+      setShowAllReplies(true);
+    }
+
+    // Small delay lets a newly-expanded reply list render before we scroll.
+    const scrollTimer = setTimeout(() => {
+      document
+        .getElementById(`comment-${highlightCommentId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      setHighlightedId(highlightCommentId);
+    }, 150);
+
+    const clearTimer = setTimeout(() => setHighlightedId(null), 4000);
+
+    return () => {
+      clearTimeout(scrollTimer);
+      clearTimeout(clearTimer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [highlightCommentId]);
 
   const initializeWaveSurfer = useCallback(
     async (retryCount = 0, maxRetries = 1) => {
@@ -688,7 +726,15 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
   return (
     <div className="max-w-2xl mx-auto">
       {/* Parent Comment */}
-      <div className="flex items-start gap-3 p-3 hover:bg-gray-50 rounded-lg transition-colors">
+      <div
+        id={`comment-${comment.id}`}
+        className={cn(
+          "flex items-start gap-3 p-3 rounded-lg transition-colors",
+          highlightedId === comment.id
+            ? "bg-yellow-100 ring-2 ring-yellow-400"
+            : "hover:bg-gray-50"
+        )}
+      >
           <UserAvatar
             user={comment.user}
             size="md"
@@ -708,7 +754,7 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
             {isEdited && (
               <span className="text-gray-400 text-xs">(edited)</span>
             )}
-            {!isDeleted && (isOwner || isAdmin) && (
+            {!isDeleted && currentUser && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button
@@ -734,17 +780,31 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
                       Edit
                     </DropdownMenuItem>
                   )}
-                  <DropdownMenuItem
-                    variant="destructive"
-                    className="flex items-center gap-2 cursor-pointer"
-                    onSelect={(e) => {
-                      e.preventDefault();
-                      setIsDeleteOpen(true);
-                    }}
-                  >
-                    <FiTrash2 className="h-4 w-4" />
-                    Delete
-                  </DropdownMenuItem>
+                  {(isOwner || isAdmin) && (
+                    <DropdownMenuItem
+                      variant="destructive"
+                      className="flex items-center gap-2 cursor-pointer"
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        setIsDeleteOpen(true);
+                      }}
+                    >
+                      <FiTrash2 className="h-4 w-4" />
+                      Delete
+                    </DropdownMenuItem>
+                  )}
+                  {!isOwner && (
+                    <DropdownMenuItem
+                      className="flex items-center gap-2 cursor-pointer"
+                      onSelect={(e) => {
+                        e.preventDefault();
+                        setIsReportOpen(true);
+                      }}
+                    >
+                      <FiFlag className="h-4 w-4" />
+                      Report
+                    </DropdownMenuItem>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             )}
@@ -897,6 +957,14 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
               onSuccess={() => setIsDeleted(true)}
             />
           )}
+          {!isOwner && (
+            <ReportContentModal
+              open={isReportOpen}
+              onOpenChange={setIsReportOpen}
+              targetType="comment"
+              targetId={comment.id}
+            />
+          )}
         </div>
       </div>
 
@@ -917,7 +985,16 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
             const replyDialog = getReplyDialogState(reply.id);
 
             return (
-            <div key={reply.id} className="flex items-start gap-3 p-2 hover:bg-gray-50 rounded-lg transition-colors">
+            <div
+              key={reply.id}
+              id={`comment-${reply.id}`}
+              className={cn(
+                "flex items-start gap-3 p-2 rounded-lg transition-colors",
+                highlightedId === reply.id
+                  ? "bg-yellow-100 ring-2 ring-yellow-400"
+                  : "hover:bg-gray-50"
+              )}
+            >
               <UserAvatar
                 user={reply.user}
                 size="sm"
@@ -942,7 +1019,7 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
                   {replyIsEdited && (
                     <span className="text-gray-400 text-xs">(edited)</span>
                   )}
-                  {!replyIsDeleted && (replyIsOwner || isAdmin) && (
+                  {!replyIsDeleted && currentUser && (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button
@@ -968,17 +1045,31 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
                             Edit
                           </DropdownMenuItem>
                         )}
-                        <DropdownMenuItem
-                          variant="destructive"
-                          className="flex items-center gap-2 cursor-pointer"
-                          onSelect={(e) => {
-                            e.preventDefault();
-                            setReplyDialog(reply.id, { isDeleteOpen: true });
-                          }}
-                        >
-                          <FiTrash2 className="h-4 w-4" />
-                          Delete
-                        </DropdownMenuItem>
+                        {(replyIsOwner || isAdmin) && (
+                          <DropdownMenuItem
+                            variant="destructive"
+                            className="flex items-center gap-2 cursor-pointer"
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              setReplyDialog(reply.id, { isDeleteOpen: true });
+                            }}
+                          >
+                            <FiTrash2 className="h-4 w-4" />
+                            Delete
+                          </DropdownMenuItem>
+                        )}
+                        {!replyIsOwner && (
+                          <DropdownMenuItem
+                            className="flex items-center gap-2 cursor-pointer"
+                            onSelect={(e) => {
+                              e.preventDefault();
+                              setReplyDialog(reply.id, { isReportOpen: true });
+                            }}
+                          >
+                            <FiFlag className="h-4 w-4" />
+                            Report
+                          </DropdownMenuItem>
+                        )}
                       </DropdownMenuContent>
                     </DropdownMenu>
                   )}
@@ -1155,6 +1246,16 @@ const Comment: FC<Props> = ({ comment, level = 0, postId }) => {
                         [reply.id]: { ...prev[reply.id], isDeleted: true },
                       }))
                     }
+                  />
+                )}
+                {!replyIsOwner && (
+                  <ReportContentModal
+                    open={replyDialog.isReportOpen}
+                    onOpenChange={(open) =>
+                      setReplyDialog(reply.id, { isReportOpen: open })
+                    }
+                    targetType="comment"
+                    targetId={reply.id}
                   />
                 )}
               </div>

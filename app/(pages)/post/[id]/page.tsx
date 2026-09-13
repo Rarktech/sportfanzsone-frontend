@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState, useContext } from "react";
-import { useParams } from "next/navigation";
+import { useEffect, useState, useContext, Suspense } from "react";
+import { useParams, useSearchParams } from "next/navigation";
 import PostSection from "@/app/(pages)/components/posts/PostSection";
 import CommentSection from "@/app/(pages)/components/posts/CommentSection";
 import clientFetcher from "@/lib/clientFetcher";
@@ -9,9 +9,11 @@ import { Post, Comment } from "@/types";
 import { UserContext } from "@/app/context/UserContext";
 import LoadingScreen from "@/app/components/ui/LoadingScreen";
 
-export default function PostsPage() {
+function PostPageContent() {
   const params = useParams();
+  const searchParams = useSearchParams();
   const postId = params?.id as string;
+  const highlightCommentId = searchParams?.get("highlightComment") || undefined;
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -69,8 +71,21 @@ export default function PostsPage() {
         isOwner={isOwner}
       />
       {comments.map((comment) => (
-        <CommentSection key={comment.id} comment={comment} postId={postId} />
+        <CommentSection
+          key={comment.id}
+          comment={comment}
+          postId={postId}
+          highlightCommentId={highlightCommentId}
+        />
       ))}
     </main>
+  );
+}
+
+export default function PostsPage() {
+  return (
+    <Suspense fallback={<LoadingScreen size="medium" />}>
+      <PostPageContent />
+    </Suspense>
   );
 }

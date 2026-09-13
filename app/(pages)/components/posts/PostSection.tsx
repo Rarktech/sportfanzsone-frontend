@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useContext } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
@@ -16,10 +16,12 @@ import {
   FiEdit,
   FiTrash2,
   FiEye,
+  FiFlag,
 } from "react-icons/fi";
 import moment from "moment";
 import { Post } from "@/types";
 import { isValidYouTubeUrl, cn, getFrontendUrl } from "@/lib/utils";
+import { UserContext } from "@/app/context/UserContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -46,6 +48,10 @@ const Like = dynamic(() => import("@/app/components/ui/Like"), { ssr: false });
 const Share = dynamic(() => import("@/app/components/ui/Share"), {
   ssr: false,
 });
+const ReportContentModal = dynamic(
+  () => import("@/app/components/ui/ReportContentModal"),
+  { ssr: false }
+);
 
 type PostSectionProps = {
   showBackbutton?: boolean;
@@ -64,6 +70,7 @@ const PostSection = ({
   onDelete,
   isOwner = false,
 }: PostSectionProps) => {
+  const { user: currentUser } = useContext(UserContext);
   const [commentCount, setCommentCount] = useState<number>(
     post?.commentCount || 0
   );
@@ -76,6 +83,7 @@ const PostSection = ({
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   // Extract YouTube video ID from link
@@ -174,8 +182,10 @@ const PostSection = ({
     }
   };
 
-  // Only show menu if owner and edit/delete handlers are provided
+  // Only show edit/delete items if owner and edit/delete handlers are provided
   const showEditDeleteMenu = isOwner && (onEdit || onDelete);
+  const canReport = !isOwner && !!currentUser;
+  const showMenu = showEditDeleteMenu || canReport;
 
   return (
     <section className={cn("max-w-2xl mx-auto p-3 sm:p-4 pt-0", className)}>
@@ -222,8 +232,8 @@ const PostSection = ({
           )}
         </div>
 
-        {/* Three-dot menu for post owner (only on dashboard) */}
-        {showEditDeleteMenu && (
+        {/* Three-dot menu: edit/delete for the post owner (dashboard only), report for others */}
+        {showMenu && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
@@ -235,7 +245,7 @@ const PostSection = ({
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48" onClick={(e) => e.stopPropagation()}>
-              {onEdit && (
+              {showEditDeleteMenu && onEdit && (
                 <DropdownMenuItem
                   onClick={handleEditPost}
                   className="flex items-center gap-2 cursor-pointer"
@@ -248,7 +258,7 @@ const PostSection = ({
                   Edit Post
                 </DropdownMenuItem>
               )}
-              {onDelete && (
+              {showEditDeleteMenu && onDelete && (
                 <DropdownMenuItem
                   onClick={(e) => {
                     e.stopPropagation();
@@ -262,6 +272,22 @@ const PostSection = ({
                 >
                   <FiTrash2 className="h-4 w-4" />
                   Delete Post
+                </DropdownMenuItem>
+              )}
+              {canReport && (
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsReportDialogOpen(true);
+                  }}
+                  className="flex items-center gap-2 cursor-pointer"
+                  onSelect={(e) => {
+                    e.preventDefault();
+                    setIsReportDialogOpen(true);
+                  }}
+                >
+                  <FiFlag className="h-4 w-4" />
+                  Report Post
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -482,6 +508,15 @@ const PostSection = ({
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+      )}
+
+      {canReport && (
+        <ReportContentModal
+          open={isReportDialogOpen}
+          onOpenChange={setIsReportDialogOpen}
+          targetType="post"
+          targetId={post.id}
+        />
       )}
     </section>
   );

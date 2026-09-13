@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { IconTrendingDown, IconTrendingUp } from "@tabler/icons-react";
+import Link from "next/link";
+import { IconTrendingDown, IconTrendingUp, IconFlag } from "@tabler/icons-react";
 import { Badge } from "@/app/components/ui/badge";
 import {
   Card,
@@ -18,6 +19,7 @@ interface DashboardCardsData {
   totalPosts: number;
   totalLeagues: number;
   totalClubs: number;
+  pendingReports: number;
 }
 
 export function SectionCards() {
@@ -56,9 +58,10 @@ export function SectionCards() {
     );
   }
 
-  const { totalUsers, totalPosts, totalLeagues, totalClubs } = data;
+  const { totalUsers, totalPosts, totalLeagues, totalClubs, pendingReports } = data;
 
-  const hasNoData = !totalUsers && !totalPosts && !totalLeagues && !totalClubs;
+  const hasNoData =
+    !totalUsers && !totalPosts && !totalLeagues && !totalClubs && !pendingReports;
 
   if (hasNoData) {
     return (
@@ -73,6 +76,29 @@ export function SectionCards() {
 
   return (
     <div className="grid grid-cols-1 gap-4 px-4 lg:px-6 @xl/main:grid-cols-2 @5xl/main:grid-cols-4 *:data-[slot=card]:bg-gradient-to-t *:data-[slot=card]:from-primary/5 *:data-[slot=card]:to-card dark:*:data-[slot=card]:bg-card *:data-[slot=card]:shadow-xs">
+        <Link href="/admin/reports" className="block">
+          <Card className="@container/card hover:shadow-md transition-shadow">
+            <CardHeader>
+              <CardDescription>Pending Reports</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                {pendingReports.toLocaleString()}
+              </CardTitle>
+              <CardAction>
+                <Badge variant={pendingReports > 0 ? "destructive" : "outline"}>
+                  <IconFlag />
+                  {pendingReports > 0 ? "Needs review" : "All clear"}
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Reported posts &amp; comments awaiting review
+              </div>
+              <div className="text-muted-foreground">Click to open the moderation queue</div>
+            </CardFooter>
+          </Card>
+        </Link>
+
         {totalUsers > 0 && (
           <Card className="@container/card">
             <CardHeader>
