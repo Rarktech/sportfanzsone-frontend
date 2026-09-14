@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { IconTrendingDown, IconTrendingUp, IconFlag } from "@tabler/icons-react";
+import { IconTrendingDown, IconTrendingUp, IconFlag, IconShieldPlus } from "@tabler/icons-react";
 import { Badge } from "@/app/components/ui/badge";
 import {
   Card,
@@ -20,6 +20,7 @@ interface DashboardCardsData {
   totalLeagues: number;
   totalClubs: number;
   pendingReports: number;
+  pendingClubRequests: number;
 }
 
 export function SectionCards() {
@@ -58,10 +59,16 @@ export function SectionCards() {
     );
   }
 
-  const { totalUsers, totalPosts, totalLeagues, totalClubs, pendingReports } = data;
+  const { totalUsers, totalPosts, totalLeagues, totalClubs, pendingReports, pendingClubRequests } =
+    data;
 
   const hasNoData =
-    !totalUsers && !totalPosts && !totalLeagues && !totalClubs && !pendingReports;
+    !totalUsers &&
+    !totalPosts &&
+    !totalLeagues &&
+    !totalClubs &&
+    !pendingReports &&
+    !pendingClubRequests;
 
   if (hasNoData) {
     return (
@@ -95,6 +102,29 @@ export function SectionCards() {
                 Reported posts &amp; comments awaiting review
               </div>
               <div className="text-muted-foreground">Click to open the moderation queue</div>
+            </CardFooter>
+          </Card>
+        </Link>
+
+        <Link href="/admin/club_requests" className="block">
+          <Card className="@container/card hover:shadow-md transition-shadow">
+            <CardHeader>
+              <CardDescription>Pending Club Requests</CardDescription>
+              <CardTitle className="text-2xl font-semibold tabular-nums @[250px]/card:text-3xl">
+                {pendingClubRequests.toLocaleString()}
+              </CardTitle>
+              <CardAction>
+                <Badge variant={pendingClubRequests > 0 ? "destructive" : "outline"}>
+                  <IconShieldPlus />
+                  {pendingClubRequests > 0 ? "Needs review" : "All clear"}
+                </Badge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="flex-col items-start gap-1.5 text-sm">
+              <div className="line-clamp-1 flex gap-2 font-medium">
+                Clubs members couldn&apos;t find and asked to be added
+              </div>
+              <div className="text-muted-foreground">Click to open club requests</div>
             </CardFooter>
           </Card>
         </Link>

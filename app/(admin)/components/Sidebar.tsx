@@ -21,6 +21,7 @@ import {
   Megaphone,
   FileText,
   Flag,
+  ShieldPlus,
 } from "lucide-react";
 
 import { NavMain } from "@/app/(admin)/components/SidebarNav";
@@ -129,6 +130,11 @@ export function AdminSidebar({ ...props }: SidebarProps) {
         title: "Reports",
         url: "/admin/reports",
         icon: Flag,
+      },
+      {
+        title: "Club Requests",
+        url: "/admin/club_requests",
+        icon: ShieldPlus,
       },
       {
         title: "Achievements",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useContext } from "react";
+import Image from "next/image";
 import { User } from "@/types";
 import UserAvatar from "@/app/components/ui/UserAvatar";
 import { Button } from "@/app/components/ui/button";
@@ -131,9 +132,26 @@ export default function PublicProfileHeader({ user }: PublicProfileHeaderProps) 
       <div className="relative mb-26 md:mb-23">
         {/* Cover Photo - matching user dashboard style */}
         <div
-          className={`h-30 sm:h-40 md:h-45 rounded-2xl overflow-hidden bg-cover bg-center`}
+          className={`relative h-30 sm:h-40 md:h-45 rounded-2xl overflow-hidden bg-cover bg-center`}
           style={{ backgroundImage: `url(${user?.coverPhotoUrl || '/images/gray.png'})` }}
-        ></div>
+        >
+          {/* Clubs this user fans — read-only, so visitors can see who they support */}
+          {user?.FannedClubs && user.FannedClubs.length > 0 && (
+            <div className="absolute top-2 right-2 sm:top-3 sm:right-3 flex items-center gap-1 sm:gap-1.5 bg-black/35 backdrop-blur-sm rounded-full px-1.5 py-1 sm:px-2 sm:py-1.5 max-w-[calc(100%-1rem)]">
+              {user.FannedClubs.slice(0, 5).map((club) => (
+                <Image
+                  key={club.id}
+                  src={club.logo}
+                  width={28}
+                  height={28}
+                  alt={club.name}
+                  title={club.name}
+                  className="h-6 w-6 sm:h-7 sm:w-7 rounded-full object-cover ring-2 ring-white flex-shrink-0"
+                />
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Profile Content - matching user dashboard style */}
         <div className="flex items-center flex-wrap gap-2 md:gap-4 absolute bottom-[-65%] sm:bottom-[-55%] md:bottom-[-50%] left-5 sm:left-7 md:left-8 lg:left-10 w-full">

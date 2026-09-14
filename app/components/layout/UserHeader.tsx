@@ -82,10 +82,14 @@ const Header = () => {
       {/* Nav */}
       {user ? (
         <div className="text-2xl flex items-center justify-between gap-3">
-          <NotificationDropdown />
+          <div id="tour-notifications">
+            <NotificationDropdown />
+          </div>
 
           {/* Create post dialog */}
-          <CreatePost user={user} />
+          <div id="tour-create-post">
+            <CreatePost user={user} />
+          </div>
 
           {/* User Avatar and Dropdown */}
           <DropdownMenu>

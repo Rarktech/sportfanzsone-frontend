@@ -14,6 +14,9 @@ export type User = {
   achievements: Achievement[];
   leaguesYouFollow: League[];
   clubsYouFollow: Club[];
+  FannedClubs: Club[];
+  hasSkippedClubPrompt: boolean;
+  hasSeenProductTour: boolean;
   Followers: User[];
   Following: User[];
   lastAccess: string;
@@ -67,6 +70,17 @@ export type League = {
   backgroundImage: string;
   pinned?: boolean;
   sortOrder?: number | null;
+};
+
+export type ClubRequest = {
+  id: string;
+  leagueName: string;
+  clubName: string;
+  status: "pending" | "approved" | "rejected";
+  reviewedAt: string | null;
+  createdAt: string;
+  Requester: Pick<User, "id" | "firstName" | "lastName" | "username" | "profileImageUrl">;
+  ReviewedByAdmin: Pick<User, "id" | "firstName" | "lastName" | "username" | "profileImageUrl"> | null;
 };
 
 export type LeagueData = {

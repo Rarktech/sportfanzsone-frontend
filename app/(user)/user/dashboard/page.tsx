@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useContext } from "react";
 import { useRouter } from "next/navigation";
-import { User, Post } from "@/types";
+import { User, Post, Club } from "@/types";
 import clientFetcher from "@/lib/clientFetcher";
 import ProfileHeader from "@/app/(user)/components/dashboard/ProfileHeader";
 import PostsSection from "@/app/(user)/components/dashboard/PostsSection";
@@ -12,11 +12,15 @@ import { FiX } from "react-icons/fi";
 import { Button } from "@/app/components/ui/button";
 import { UserContext } from "@/app/context/UserContext";
 import LoadingScreen from "@/app/components/ui/LoadingScreen";
+import FanClubsModal from "@/app/components/ui/FanClubsModal";
+import ProductTour from "@/app/(user)/components/onboarding/ProductTour";
 
 export default function UserDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [showOnboardingClubs, setShowOnboardingClubs] = useState(false);
+  const [showTour, setShowTour] = useState(false);
   const router = useRouter();
   const { setUser: setContextUser } = useContext(UserContext);
 
@@ -45,6 +49,12 @@ export default function UserDashboard() {
         if (data?.user) {
           setUser(data.user);
           setContextUser(data.user); // Update the context
+
+          if ((data.user.FannedClubs?.length ?? 0) === 0 && !data.user.hasSkippedClubPrompt) {
+            setShowOnboardingClubs(true);
+          } else if (!data.user.hasSeenProductTour) {
+            setShowTour(true);
+          }
         } else {
           router.push("/auth/login");
         }
@@ -63,6 +73,25 @@ export default function UserDashboard() {
 
     return () => clearTimeout(timeoutId);
   }, [router, setContextUser]);
+
+  const handleOnboardingClubsClose = () => {
+    setShowOnboardingClubs(false);
+    if (user && !user.hasSeenProductTour) {
+      setShowTour(true);
+    }
+  };
+
+  const handleOnboardingFanChange = (club: Club, fanned: boolean) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const FannedClubs = fanned
+        ? [...prev.FannedClubs.filter((c) => c.id !== club.id), club]
+        : prev.FannedClubs.filter((c) => c.id !== club.id);
+      const updated = { ...prev, FannedClubs };
+      setContextUser(updated);
+      return updated;
+    });
+  };
 
   if (loading) {
     return <LoadingScreen size="large" />;
@@ -130,6 +159,15 @@ export default function UserDashboard() {
           <DashboardSidebar />
         </div>
       </div>
+
+      {/* Onboarding: prompt to fan clubs, then run the product tour */}
+      <FanClubsModal
+        isOpen={showOnboardingClubs}
+        onClose={handleOnboardingClubsClose}
+        isOnboarding
+        onFanChange={handleOnboardingFanChange}
+      />
+      <ProductTour run={showTour} onFinish={() => setShowTour(false)} />
     </>
   );
 }

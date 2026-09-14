@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Bell, Settings, Eye, UserPlus, MessageCircle, Trophy, Heart, Reply, Flag, AlertTriangle } from "lucide-react";
+import { Bell, Settings, Eye, UserPlus, MessageCircle, Trophy, Heart, Reply, Flag, AlertTriangle, ShieldPlus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -147,7 +147,7 @@ const NotificationDropdown = ({ className = "" }: NotificationDropdownProps) => 
       }
       
       // Types that require postId
-      const requiresPostId = ['post_comment', 'post_like', 'comment_reply', 'comment_like'];
+      const requiresPostId = ['post_comment', 'post_like', 'comment_reply', 'comment_like', 'admin_warning'];
       
       // Check if notification requires postId but doesn't have it
       if (requiresPostId.includes(notification.type) && !notificationData?.postId) {
@@ -205,6 +205,8 @@ const NotificationDropdown = ({ className = "" }: NotificationDropdownProps) => 
         return <Flag className="w-4 h-4 text-orange-500" />;
       case "admin_warning":
         return <AlertTriangle className="w-4 h-4 text-yellow-500" />;
+      case "club_request":
+        return <ShieldPlus className="w-4 h-4 text-orange-500" />;
       default:
         return <Bell className="w-4 h-4 text-gray-500" />;
     }
@@ -228,8 +230,13 @@ const NotificationDropdown = ({ className = "" }: NotificationDropdownProps) => 
         return `/post/${notification.data?.postId}`;
       case "content_report":
         return `/admin/reports`;
+      case "club_request":
+        return `/admin/club_requests`;
       case "admin_warning":
-        return `/user/dashboard`;
+        if (!notification.data?.postId) return "#";
+        return notification.data?.commentId
+          ? `/post/${notification.data.postId}?highlightComment=${notification.data.commentId}`
+          : `/post/${notification.data.postId}`;
       default:
         return "#";
     }
@@ -346,6 +353,19 @@ const NotificationDropdown = ({ className = "" }: NotificationDropdownProps) => 
                       <p className="text-sm text-gray-600 mt-1 break-words overflow-hidden text-ellipsis line-clamp-2">
                         {notification.message}
                       </p>
+                      {notification.type === "admin_warning" && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            router.push("/rules");
+                            setIsOpen(false);
+                          }}
+                          className="text-xs text-blue-600 hover:text-blue-800 hover:underline mt-1"
+                        >
+                          Read Community Rules &rarr;
+                        </button>
+                      )}
                       <p className="text-xs text-gray-400 mt-1">
                         {formatTimeAgo(notification.createdAt)}
                       </p>

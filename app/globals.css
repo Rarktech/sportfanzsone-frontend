@@ -216,3 +216,25 @@
   font-family: "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji", "EmojiOne Color", "Android Emoji", sans-serif;
 }
 }
+
+/* Product tour popover (driver.js) — matches the app's card style */
+.driver-popover.sfz-tour-popover {
+  background: #fff;
+  border: 2px solid #e5e7eb;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+.driver-popover.sfz-tour-popover .driver-popover-title {
+  font-weight: 700;
+}
+.driver-popover.sfz-tour-popover .driver-popover-footer-btn {
+  border-radius: 0.5rem;
+}
+.driver-popover.sfz-tour-popover .driver-popover-next-btn {
+  background-color: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #fff;
+}
+.driver-popover.sfz-tour-popover .driver-popover-next-btn:hover {
+  background-color: #1e40af;
+}

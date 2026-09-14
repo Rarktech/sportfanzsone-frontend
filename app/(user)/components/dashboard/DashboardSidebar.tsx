@@ -140,7 +140,7 @@ const DashboardSidebar = () => {
           )}
         </div>
 
-        <div className="p-6 mb-4 bg-white border-2 border-gray-200 rounded-xl">
+        <div id="tour-leagues-follow" className="p-6 mb-4 bg-white border-2 border-gray-200 rounded-xl">
           <span className="text-gray-500 text-sm inline-block mb-4">
             Leagues you follow
           </span>
@@ -178,7 +178,7 @@ const DashboardSidebar = () => {
           </div>
         </div>
 
-        <div className="p-6 bg-white border-2 border-gray-200 rounded-xl">
+        <div id="tour-clubs-follow" className="p-6 bg-white border-2 border-gray-200 rounded-xl">
           <span className="text-gray-500 text-sm inline-block mb-4">
             Clubs you follow
           </span>
