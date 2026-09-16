@@ -42,15 +42,15 @@ const LeftSidebar = () => {
       <div
         className={`${
           isBarOpen ? "min-w-80 w-80 p-4" : "min-w-0 w-0 p-0 md:ml-6"
-        } rounded-tr-2xl rounded-br-2xl min-h-[calc(100vh-5em)] max-h-[calc(100vh-5em)] border-r-2 border-gray-200 overflow-hidden transition-all duration-300 ease-in-out bg-white`}
+        } rounded-tr-2xl rounded-br-2xl min-h-[calc(100vh-5em)] max-h-[calc(100vh-5em)] border-r-2 border-gray-200 overflow-hidden transition-all duration-300 ease-in-out bg-white flex`}
       >
         <div
           className={`${
             isBarOpen ? "translate-x-0" : "-translate-x-[100%]"
-          } w-72 transition-all duration-400 ease-in-out`}
+          } w-72 flex flex-col transition-all duration-400 ease-in-out`}
         >
           {/* Sidebar Content */}
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-4 flex-1">
             <nav className="flex flex-col gap-6 pr-4 pb-4">
               {navItems
                 .filter((item) => !item.authRequired || user)
@@ -82,7 +82,7 @@ const LeftSidebar = () => {
             </div>
             
             {/* Live Counter */}
-            <div className="px-4 py-2 border-t border-gray-200">
+            <div className="px-4 py-2 border-t border-gray-200 mt-auto">
               <LiveCounter className="text-xs" />
             </div>
             
