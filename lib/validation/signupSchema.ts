@@ -38,8 +38,9 @@ export const signupSchema = z
       .max(50, "First name must be less than 50 characters"),
     middleName: z
       .string()
-      .min(1, "Middle name is required")
-      .max(50, "Middle name must be less than 50 characters"),
+      .max(50, "Middle name must be less than 50 characters")
+      .optional()
+      .or(z.literal("")),
     lastName: z
       .string()
       .min(1, "Last name is required")

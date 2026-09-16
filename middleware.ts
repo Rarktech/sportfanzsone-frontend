@@ -50,8 +50,8 @@ export async function middleware(request: NextRequest) {
       }
 
       if (isAuthPage) {
-        // Redirect all authenticated users to user dashboard
-        return NextResponse.redirect(new URL("/user/dashboard", request.url));
+        // Redirect all authenticated users to the homepage
+        return NextResponse.redirect(new URL("/", request.url));
       }
     } catch (error) {
       console.error("Token verification error:", error);

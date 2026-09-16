@@ -1,11 +1,32 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { DriveStep } from "driver.js";
 import ClubCard from "@/app/(pages)/components/clubs/ClubCard";
 import { Club } from "@/types";
 import BackButton from "@/app/components/ui/BackButton";
 import clientFetcher from "@/lib/clientFetcher";
 import { getApiUrl } from "@/lib/apiConfig";
+import { useTourStep } from "@/app/(user)/components/onboarding/useTourStep";
+
+const tourSteps: DriveStep[] = [
+  {
+    element: "#tour-clubs-heading",
+    popover: {
+      title: "Pick your clubs",
+      description: "These are the clubs in this league — fan the ones you support.",
+      side: "bottom",
+    },
+  },
+  {
+    element: "#tour-club-card",
+    popover: {
+      title: "Fan a club",
+      description: "Click a club to visit its page, or fan it from your dashboard later.",
+      side: "bottom",
+    },
+  },
+];
 
 interface ClubsSectionClientProps {
   initialClubs: Club[];
@@ -41,6 +62,8 @@ const ClubsSectionClient = ({ initialClubs, leagueId }: ClubsSectionClientProps)
       fetchClubs();
     }
   }, [initialClubs, leagueId]);
+
+  useTourStep("clubs", tourSteps);
 
   if (loading) {
     return (
@@ -104,14 +127,16 @@ const ClubsSectionClient = ({ initialClubs, leagueId }: ClubsSectionClientProps)
         <section className="max-w-300 mx-auto">
           <div className="flex gap-3">
             <BackButton />
-            <h2 className="font-bold text-2xl sm:text-3xl md:text-4xl mb-10">
+            <h2 id="tour-clubs-heading" className="font-bold text-2xl sm:text-3xl md:text-4xl mb-10">
               Choose Category
             </h2>
           </div>
 
           <div className="flex justify-center items-center flex-wrap gap-8">
             {clubs.map((club, index) => (
-              <ClubCard key={club.id || index} club={club} />
+              <div key={club.id || index} {...(index === 0 ? { id: "tour-club-card" } : {})}>
+                <ClubCard club={club} />
+              </div>
             ))}
           </div>
         </section>

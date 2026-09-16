@@ -3,6 +3,8 @@ export const revalidate = 60; // Revalidate every 60 seconds
 import HeroSection from "@/app/(root)/components/HeroSection";
 import LeaguesSection from "@/app/(root)/components/LeaguesSection";
 import TopConversationsSection from "@/app/(root)/components/TopConversationsSection";
+import HomeTourRunner from "@/app/(root)/components/HomeTourRunner";
+import HomeCreatePostButton from "@/app/(root)/components/HomeCreatePostButton";
 import AdvertisementsDisplay from "@/app/components/ui/AdvertisementsDisplay";
 import {
   AD_TYPE_HOMEPAGE_LARGE_HORIZONTAL,
@@ -60,6 +62,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+
+      <HomeTourRunner />
+      <HomeCreatePostButton />
     </main>
   );
 }

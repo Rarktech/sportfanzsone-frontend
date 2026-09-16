@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useContext, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
+import type { DriveStep } from "driver.js";
 import TopicCard from "@/app/(pages)/components/topics/TopicCard";
 import clientFetcher from "@/lib/clientFetcher";
 import BackButton from "@/app/components/ui/BackButton";
@@ -17,6 +18,48 @@ import AdvertisementsDisplay from "@/app/components/ui/AdvertisementsDisplay";
 import { UserContext } from "@/app/context/UserContext";
 import Link from "next/link";
 import LoadingScreen from "@/app/components/ui/LoadingScreen";
+import { useTourStep } from "@/app/(user)/components/onboarding/useTourStep";
+import { getApiUrl } from "@/lib/apiConfig";
+
+const tourSteps: DriveStep[] = [
+  {
+    element: "#tour-topics-heading",
+    popover: {
+      title: "My Topics",
+      description: "Posts from the clubs you follow show up here. You can also check out Trending in the sidebar!",
+      side: "bottom",
+    },
+  },
+  {
+    element: "#tour-topics-sidebar",
+    popover: {
+      title: "Leagues & clubs you follow",
+      description: "Manage what you follow, and see top contributors, right from this sidebar.",
+      side: "left",
+    },
+  },
+];
+
+// On mobile the sidebar above is collapsed behind a toggle button instead of
+// always on-screen, so point at that toggle with different copy.
+const mobileTourSteps: DriveStep[] = [
+  {
+    element: "#tour-topics-heading",
+    popover: {
+      title: "My Topics",
+      description: "Posts from the clubs you follow show up here. You can also check out Trending in the sidebar!",
+      side: "bottom",
+    },
+  },
+  {
+    element: "#tour-topics-sidebar-toggle",
+    popover: {
+      title: "Leagues & clubs you follow",
+      description: "Tap here to manage what you follow, and see top contributors.",
+      side: "left",
+    },
+  },
+];
 
 function TopicsContent() {
   const searchParams = useSearchParams();
@@ -29,6 +72,9 @@ function TopicsContent() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [clubName, setClubName] = useState<string>("");
   const [emptyMessage, setEmptyMessage] = useState<string | null>(null);
+  const [trendingTopics, setTrendingTopics] = useState<any[]>([]);
+
+  useTourStep("topics", tourSteps, { mobileSteps: mobileTourSteps });
 
   // Prevent body scroll when sidebar is open
   useEffect(() => {
@@ -76,6 +122,27 @@ function TopicsContent() {
     fetchTopics();
   }, [fetchTopics]);
 
+  // Smart trending insertion: only on the true "My Topics" view (no club/search filter)
+  useEffect(() => {
+    if (clubId || query) {
+      setTrendingTopics([]);
+      return;
+    }
+
+    const fetchTrending = async () => {
+      try {
+        const response = await clientFetcher<{ trending: any[] }>(
+          `${getApiUrl("/api/root/get_trending_topics")}?timeFilter=24h&limit=5`
+        );
+        setTrendingTopics(response?.trending || []);
+      } catch (err) {
+        console.error("Error fetching trending topics for My Topics insertion:", err);
+      }
+    };
+
+    fetchTrending();
+  }, [clubId, query]);
+
   // Listen for club follow/unfollow events to refresh topics
   useEffect(() => {
     const handleClubFollowToggle = (event: CustomEvent) => {
@@ -121,7 +188,7 @@ function TopicsContent() {
           <div className="flex flex-col items-center justify-center gap-6 py-12">
             <BackButton />
             <div className="text-center max-w-md">
-              <h3 className="text-xl font-semibold mb-2">No Topics Yet</h3>
+              <h3 id="tour-topics-heading" className="text-xl font-semibold mb-2">No Topics Yet</h3>
               <p className="text-gray-600 mb-6">
                 Follow some clubs to see topics from your favorite teams!
               </p>
@@ -154,33 +221,53 @@ function TopicsContent() {
             <div className="flex gap-3 items-center justify-between">
               <div className="flex gap-3">
                 <BackButton />
-                <h2 className="font-bold text-2xl sm:text-3xl md:text-4xl">
+                <h2 id="tour-topics-heading" className="font-bold text-2xl sm:text-3xl md:text-4xl">
                   {clubId ? clubName || "Topics" : "My Topics"}
                 </h2>
               </div>
             </div>
 
             <div className="flex flex-col gap-6 max-w-250 mx-auto w-full mt-10">
-              {topics.map((topic, index) => (
-                <div key={index}>
-                  <TopicCard topic={topic} />
-                  {/* Show ad every 5 posts */}
-                  {(index + 1) % 5 === 0 && (
-                    <AdvertisementsDisplay 
-                      adType="topics_card" 
-                      clubId={clubId}
-                      className="mt-6"
-                    />
-                  )}
-                </div>
-              ))}
+              {(() => {
+                const existingIds = new Set(topics.map((t) => t.id));
+                const dedupedTrending = trendingTopics.filter((t) => !existingIds.has(t.id));
+                let trendingCursor = 0;
+
+                return topics.map((topic, index) => {
+                  const showTrending =
+                    !clubId && !query && (index + 1) % 5 === 3 && dedupedTrending.length > 0;
+                  const trendingTopic = showTrending
+                    ? dedupedTrending[trendingCursor % dedupedTrending.length]
+                    : null;
+                  if (showTrending) trendingCursor++;
+
+                  return (
+                    <div key={index}>
+                      <TopicCard topic={topic} />
+                      {trendingTopic && (
+                        <div className="mt-6">
+                          <TopicCard topic={trendingTopic} isTrending />
+                        </div>
+                      )}
+                      {/* Show ad every 5 posts */}
+                      {(index + 1) % 5 === 0 && (
+                        <AdvertisementsDisplay
+                          adType="topics_card"
+                          clubId={clubId}
+                          className="mt-6"
+                        />
+                      )}
+                    </div>
+                  );
+                });
+              })()}
             </div>
           </section>
         </main>
       </div>
-      
+
       {/* Desktop Sidebar */}
-      <div className="hidden md:flex min-h-screen w-120 mr-4 mt-4">
+      <div id="tour-topics-sidebar" className="hidden md:flex min-h-screen w-120 mr-4 mt-4">
         <Suspense fallback={<TopicsSidebarSkeleton />}>
           {user ? (
             clubId ? <TopicsSidebar /> : <TopicsUserSidebar />
@@ -193,6 +280,7 @@ function TopicsContent() {
       {/* Sticky Right Sidebar Hamburger - Mobile Only (only for logged-in users) */}
       {user && (
         <button
+          id="tour-topics-sidebar-toggle"
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
           className="lg:hidden fixed top-24 right-4 z-30 w-12 h-12 bg-gradient-to-b from-blue-50 to-indigo-100 border-2 border-blue-200 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300"
         >

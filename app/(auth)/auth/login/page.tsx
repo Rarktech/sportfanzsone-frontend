@@ -191,7 +191,7 @@ export default function Login() {
         
         // Redirect immediately after setting user context
         setTimeout(() => {
-          window.location.href = "/user/dashboard";
+          window.location.href = "/";
         }, 1000);
       } else {
         if (data.message) {

@@ -67,11 +67,13 @@ const HeroSectionClient = ({ sliderImages }: HeroSectionClientProps) => {
         <p className="mb-6 max-w-100 sm:max-w-full mx-auto text-sm md:text-lg font-light">
           Share your thoughts about the game you love and the team you support
         </p>
-        <Searchbar
-          color="primary"
-          autoSearch={false}
-          className="bg-white text-black rounded-full w-full m-auto flex justify-center items-center mx-auto"
-        />
+        <div id="tour-hero-search">
+          <Searchbar
+            color="primary"
+            autoSearch={false}
+            className="bg-white text-black rounded-full w-full m-auto flex justify-center items-center mx-auto"
+          />
+        </div>
       </div>
     </section>
   );

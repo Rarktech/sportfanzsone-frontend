@@ -213,7 +213,7 @@ export default function OtpVerification({
         });
 
         // Use window.location for immediate redirect to ensure cookie is set
-        window.location.href = "/user/dashboard";
+        window.location.href = "/";
         Toast.fire({
           icon: "success",
           title: "OTP verified successfully!",

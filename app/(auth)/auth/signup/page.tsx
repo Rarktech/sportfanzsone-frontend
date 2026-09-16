@@ -248,7 +248,7 @@ export default function Signup() {
         <form onSubmit={handleSubmit}>
           {[
             { id: "firstName", label: "First Name" },
-            { id: "middleName", label: "Middle Name" },
+            { id: "middleName", label: "Middle Name (optional)" },
             { id: "lastName", label: "Last Name" },
             { id: "username", label: "Username" },
             { id: "email", label: "Email", type: "email" },

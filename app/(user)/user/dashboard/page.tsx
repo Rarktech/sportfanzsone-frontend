@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useContext } from "react";
 import { useRouter } from "next/navigation";
-import { User, Post, Club } from "@/types";
+import type { DriveStep } from "driver.js";
+import { User } from "@/types";
 import clientFetcher from "@/lib/clientFetcher";
 import ProfileHeader from "@/app/(user)/components/dashboard/ProfileHeader";
 import PostsSection from "@/app/(user)/components/dashboard/PostsSection";
@@ -12,17 +13,99 @@ import { FiX } from "react-icons/fi";
 import { Button } from "@/app/components/ui/button";
 import { UserContext } from "@/app/context/UserContext";
 import LoadingScreen from "@/app/components/ui/LoadingScreen";
-import FanClubsModal from "@/app/components/ui/FanClubsModal";
-import ProductTour from "@/app/(user)/components/onboarding/ProductTour";
+import { useTourStep } from "@/app/(user)/components/onboarding/useTourStep";
+
+const tourSteps: DriveStep[] = [
+  {
+    element: "#tour-create-post",
+    popover: {
+      title: "Create a post",
+      description: "Share updates, news, or highlights with your fellow fans here.",
+      side: "bottom",
+    },
+  },
+  {
+    element: "#tour-fan-clubs",
+    popover: {
+      title: "Fan your clubs",
+      description:
+        "Add the clubs you support here — this shows on your profile so others can see who you fan.",
+      side: "left",
+    },
+  },
+  {
+    element: "#tour-leagues-follow",
+    popover: {
+      title: "Leagues you follow",
+      description: "Follow leagues to keep up with their clubs and topics.",
+      side: "left",
+    },
+  },
+  {
+    element: "#tour-clubs-follow",
+    popover: {
+      title: "Clubs you follow",
+      description: "Follow clubs to see their posts in your feed.",
+      side: "left",
+    },
+  },
+  {
+    element: "#tour-notifications",
+    popover: {
+      title: "Notifications",
+      description: "Stay on top of replies, likes, and follows here.",
+      side: "bottom",
+    },
+  },
+];
+
+// On mobile, "Leagues/Clubs you follow" live in a slide-in drawer behind a
+// toggle button instead of an always-visible sidebar, so point at the toggle
+// with combined copy rather than the (off-screen) cards themselves.
+const mobileTourSteps: DriveStep[] = [
+  {
+    element: "#tour-create-post",
+    popover: {
+      title: "Create a post",
+      description: "Share updates, news, or highlights with your fellow fans here.",
+      side: "bottom",
+    },
+  },
+  {
+    element: "#tour-fan-clubs",
+    popover: {
+      title: "Fan your clubs",
+      description:
+        "Add the clubs you support here — this shows on your profile so others can see who you fan.",
+      side: "bottom",
+    },
+  },
+  {
+    element: "#tour-dashboard-sidebar-toggle",
+    popover: {
+      title: "Leagues & clubs you follow",
+      description: "Tap here to see the leagues and clubs you follow.",
+      side: "left",
+    },
+  },
+  {
+    element: "#tour-notifications",
+    popover: {
+      title: "Notifications",
+      description: "Stay on top of replies, likes, and follows here.",
+      side: "bottom",
+    },
+  },
+];
 
 export default function UserDashboard() {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [showOnboardingClubs, setShowOnboardingClubs] = useState(false);
-  const [showTour, setShowTour] = useState(false);
   const router = useRouter();
   const { setUser: setContextUser } = useContext(UserContext);
+
+  useTourStep("dashboard", tourSteps, { mobileSteps: mobileTourSteps });
 
   // Prevent body scroll when sidebar is open
   useEffect(() => {
@@ -49,12 +132,6 @@ export default function UserDashboard() {
         if (data?.user) {
           setUser(data.user);
           setContextUser(data.user); // Update the context
-
-          if ((data.user.FannedClubs?.length ?? 0) === 0 && !data.user.hasSkippedClubPrompt) {
-            setShowOnboardingClubs(true);
-          } else if (!data.user.hasSeenProductTour) {
-            setShowTour(true);
-          }
         } else {
           router.push("/auth/login");
         }
@@ -73,25 +150,6 @@ export default function UserDashboard() {
 
     return () => clearTimeout(timeoutId);
   }, [router, setContextUser]);
-
-  const handleOnboardingClubsClose = () => {
-    setShowOnboardingClubs(false);
-    if (user && !user.hasSeenProductTour) {
-      setShowTour(true);
-    }
-  };
-
-  const handleOnboardingFanChange = (club: Club, fanned: boolean) => {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const FannedClubs = fanned
-        ? [...prev.FannedClubs.filter((c) => c.id !== club.id), club]
-        : prev.FannedClubs.filter((c) => c.id !== club.id);
-      const updated = { ...prev, FannedClubs };
-      setContextUser(updated);
-      return updated;
-    });
-  };
 
   if (loading) {
     return <LoadingScreen size="large" />;
@@ -117,6 +175,7 @@ export default function UserDashboard() {
 
       {/* Sticky Right Sidebar Hamburger - Mobile Only */}
       <button
+        id="tour-dashboard-sidebar-toggle"
         onClick={() => setIsSidebarOpen(!isSidebarOpen)}
         className="lg:hidden fixed top-20 right-4 z-30 w-12 h-12 bg-gradient-to-b from-blue-50 to-indigo-100 border-2 border-blue-200 rounded-full flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300"
       >
@@ -156,18 +215,9 @@ export default function UserDashboard() {
               <FiX className="h-5 w-5 text-blue-600" />
             </Button>
           </div>
-          <DashboardSidebar />
+          <DashboardSidebar omitTourIds />
         </div>
       </div>
-
-      {/* Onboarding: prompt to fan clubs, then run the product tour */}
-      <FanClubsModal
-        isOpen={showOnboardingClubs}
-        onClose={handleOnboardingClubsClose}
-        isOnboarding
-        onFanChange={handleOnboardingFanChange}
-      />
-      <ProductTour run={showTour} onFinish={() => setShowTour(false)} />
     </>
   );
 }

@@ -1,12 +1,33 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import type { DriveStep } from "driver.js";
 import LeagueCard from "@/app/(root)/components/LeagueCard";
 import Link from "next/link";
 import { League } from "@/types";
 import BackButton from "@/app/components/ui/BackButton";
 import clientFetcher from "@/lib/clientFetcher";
 import { getApiUrl } from "@/lib/apiConfig";
+import { useTourStep } from "@/app/(user)/components/onboarding/useTourStep";
+
+const tourSteps: DriveStep[] = [
+  {
+    element: "#tour-fanszone-heading",
+    popover: {
+      title: "This is Fanszone",
+      description: "Browse every league on the platform from here.",
+      side: "bottom",
+    },
+  },
+  {
+    element: "#tour-league-card",
+    popover: {
+      title: "Clubs inside a league",
+      description: "Let's look inside a league — click Next to see its clubs.",
+      side: "bottom",
+    },
+  },
+];
 
 interface LeaguesSectionClientProps {
   initialLeagues: League[];
@@ -40,6 +61,13 @@ const LeaguesSectionClient = ({ initialLeagues }: LeaguesSectionClientProps) => 
       fetchLeagues();
     }
   }, [initialLeagues]);
+
+  useTourStep("leagues", tourSteps, {
+    resolveNextUrl: () => {
+      const leagueId = document.getElementById("tour-league-card")?.dataset.leagueId;
+      return leagueId ? `/clubs?league=${leagueId}` : null;
+    },
+  });
 
   if (loading) {
     return (
@@ -89,14 +117,20 @@ const LeaguesSectionClient = ({ initialLeagues }: LeaguesSectionClientProps) => 
     <section className="max-w-300 mx-auto">
       <div className="flex gap-3">
         <BackButton />
-        <h2 className="font-bold text-2xl sm:text-3xl md:text-4xl mb-10">
+        <h2 id="tour-fanszone-heading" className="font-bold text-2xl sm:text-3xl md:text-4xl mb-10">
           Fanszone
         </h2>
       </div>
 
       <div className="flex justify-center items-center flex-wrap gap-8 mb-4">
         {leagues.map((league, index) => (
-          <Link href={`/clubs?league=${league.id}`} key={league.id || index}>
+          <Link
+            href={`/clubs?league=${league.id}`}
+            key={league.id || index}
+            {...(index === 0
+              ? { id: "tour-league-card", "data-league-id": league.id }
+              : {})}
+          >
             <LeagueCard
               leagueName={league.name}
               clubCount={league.clubCount}

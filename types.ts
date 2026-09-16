@@ -37,6 +37,7 @@ export type Topic = Post;
 
 export type TopicCardProp = {
   topic: Topic;
+  isTrending?: boolean;
 };
 
 export type TopicPageData = {

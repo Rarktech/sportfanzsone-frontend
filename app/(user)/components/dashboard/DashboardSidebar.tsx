@@ -8,7 +8,16 @@ import UserAvatar from "@/app/components/ui/UserAvatar";
 import Link from "next/link";
 import { UserContext } from "@/app/context/UserContext";
 
-const DashboardSidebar = () => {
+interface DashboardSidebarProps {
+  // This component is rendered twice (a persistent desktop instance from the
+  // dashboard layout, and a second copy inside the page's own mobile drawer).
+  // Duplicate ids in the DOM make the tour's `#tour-leagues-follow` /
+  // `#tour-clubs-follow` selectors ambiguous, so the mobile-drawer copy omits
+  // them — the mobile tour points at the drawer's toggle button instead.
+  omitTourIds?: boolean;
+}
+
+const DashboardSidebar = ({ omitTourIds = false }: DashboardSidebarProps) => {
   const { user } = useContext(UserContext);
   const [data, setData] = useState<DashboardPageData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -140,7 +149,7 @@ const DashboardSidebar = () => {
           )}
         </div>
 
-        <div id="tour-leagues-follow" className="p-6 mb-4 bg-white border-2 border-gray-200 rounded-xl">
+        <div id={omitTourIds ? undefined : "tour-leagues-follow"} className="p-6 mb-4 bg-white border-2 border-gray-200 rounded-xl">
           <span className="text-gray-500 text-sm inline-block mb-4">
             Leagues you follow
           </span>
@@ -178,7 +187,7 @@ const DashboardSidebar = () => {
           </div>
         </div>
 
-        <div id="tour-clubs-follow" className="p-6 bg-white border-2 border-gray-200 rounded-xl">
+        <div id={omitTourIds ? undefined : "tour-clubs-follow"} className="p-6 bg-white border-2 border-gray-200 rounded-xl">
           <span className="text-gray-500 text-sm inline-block mb-4">
             Clubs you follow
           </span>

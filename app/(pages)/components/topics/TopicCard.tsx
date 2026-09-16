@@ -18,7 +18,7 @@ const CreateComment = dynamic(() => import("@/app/components/ui/CreateComment"),
   ssr: false,
 });
 
-const TopicCard = ({ topic }: TopicCardProp) => {
+const TopicCard = ({ topic, isTrending }: TopicCardProp) => {
   const [commentCount, setCommentCount] = useState<number>(
     topic?.commentCount || 0
   );
@@ -58,7 +58,7 @@ const TopicCard = ({ topic }: TopicCardProp) => {
               <span className="text-sm font-bold truncate max-w-32">
                 @{topic.user.username}
               </span>
-              <span 
+              <span
                 className="text-xs text-gray-500 cursor-pointer hover:text-gray-700"
                 title={formatFullDate(topic.createdAt)}
               >
@@ -66,6 +66,12 @@ const TopicCard = ({ topic }: TopicCardProp) => {
               </span>
             </div>
           </Link>
+
+          {isTrending && (
+            <span className="inline-flex w-fit items-center gap-1 bg-orange-500 text-white text-xs font-bold px-2 py-0.5 rounded-full mb-2">
+              🔥 Trending
+            </span>
+          )}
 
           {/* Title - In the middle */}
           <Link

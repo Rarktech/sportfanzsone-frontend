@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { UserProvider } from "@/app/context/UserContext";
 import { Toaster } from "@/app/components/ui/sonner";
+import OnboardingOrchestrator from "@/app/components/onboarding/OnboardingOrchestrator";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   // Suppress YouTube tracking errors (ERR_BLOCKED_BY_CLIENT)
@@ -49,6 +50,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <UserProvider initialUser={null}>
       {children}
+      <OnboardingOrchestrator />
       <Toaster />
     </UserProvider>
   );

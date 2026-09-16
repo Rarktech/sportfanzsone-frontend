@@ -8,6 +8,7 @@ import {
   FiUsers,
   FiCalendar,
   FiGrid,
+  FiTrendingUp,
 } from "react-icons/fi";
 import LeftSidebarLink from "@/app/components/ui/LeftSidebarLink";
 import { UserContext } from "@/app/context/UserContext";
@@ -19,6 +20,7 @@ const navItems = [
   { href: "/", text: "Home", icon: FiHome },
   { href: "/leagues", text: "Fanszone", icon: FiUsers },
   { href: "/topics", text: "Topics", icon: FiCalendar },
+  { href: "/trending", text: "Trending", icon: FiTrendingUp, authRequired: true },
 ];
 
 const LeftSidebar = () => {
@@ -50,15 +52,17 @@ const LeftSidebar = () => {
           {/* Sidebar Content */}
           <div className="flex flex-col gap-4">
             <nav className="flex flex-col gap-6 pr-4 pb-4">
-              {navItems.map(({ href, text, icon }, index) => (
-                <LeftSidebarLink
-                  key={index}
-                  href={href}
-                  text={text}
-                  isActive={href === pathName}
-                  icon={icon}
-                />
-              ))}
+              {navItems
+                .filter((item) => !item.authRequired || user)
+                .map(({ href, text, icon }, index) => (
+                  <LeftSidebarLink
+                    key={index}
+                    href={href}
+                    text={text}
+                    isActive={href === pathName}
+                    icon={icon}
+                  />
+                ))}
               {user?.role === "admin" && (
                 <LeftSidebarLink
                   href="/admin/dashboard"
