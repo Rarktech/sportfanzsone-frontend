@@ -14,9 +14,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${frontendUrl}/auth/login`);
     }
 
-    const response = NextResponse.redirect(
-      `${frontendUrl}/user/dashboard`
-    );
+    const response = NextResponse.redirect(frontendUrl);
 
     cookieStore.set({
       name: "userToken",

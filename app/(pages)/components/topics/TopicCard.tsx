@@ -10,6 +10,7 @@ import {
 import { TopicCardProp } from "@/types";
 import UserAvatar from "@/app/components/ui/UserAvatar";
 import { formatRelativeTime, formatFullDate } from "@/lib/formatRelativeTime";
+import { cn } from "@/lib/utils";
 
 import Like from "@/app/components/ui/Like";
 import dynamic from "next/dynamic";
@@ -28,7 +29,12 @@ const TopicCard = ({ topic, isTrending }: TopicCardProp) => {
   );
 
   return (
-    <div className="bg-white flex cursor-pointer transition-all duration-150 ease-in-out shadow-card hover:shadow-card-active hover:scale-102 rounded-3xl h-40 overflow-hidden">
+    <div
+      className={cn(
+        "bg-white flex cursor-pointer transition-all duration-150 ease-in-out shadow-card hover:shadow-card-active hover:scale-102 rounded-3xl h-40 overflow-hidden",
+        isTrending && "ring-2 ring-orange-400 border-orange-400"
+      )}
+    >
       <div className="flex gap-3 flex-1 p-4 h-full min-w-0 overflow-hidden">
         <Link
           href={`/post/${topic.id}`}
