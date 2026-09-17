@@ -14,7 +14,7 @@ export default function HomeCreatePostButton() {
   if (!user) return null;
 
   return (
-    <div className="fixed bottom-6 right-4 sm:right-6 z-40 shadow-lg rounded-lg">
+    <div className="fixed bottom-6 right-4 sm:right-6 z-40 shadow-lg rounded-lg scale-125 sm:scale-150 origin-bottom-right">
       <CreatePost user={user} />
     </div>
   );
