@@ -67,6 +67,7 @@ export default function ClubsDropdown({
               placeholder="Search clubs..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => e.stopPropagation()}
               className="pl-10 pr-3 py-2 text-sm"
             />
           </div>
